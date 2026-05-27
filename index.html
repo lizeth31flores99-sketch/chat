@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html>
 <body>
-    <div id="chat" style="height: 300px; border: 1px solid #ccc; overflow-y: scroll;"></div>
+   
+    <div id="chat" style="height: 300px; border: 1px solid #ccc; overflow-y: scroll; margin-top: 10px; margin-bottom: 10px;"></div>
+     <input type="text" id="nombreUsuario" placeholder="Tu nombre / ID...">
+    
     <input type="text" id="input" placeholder="Escribe aquí...">
     <button onclick="enviarMensaje()">Enviar</button>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js";
-        import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
+        // IMPORTANTE: Se añadió "remove" a la lista de importaciones
+        import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
 
         // CONFIGURACIÓN: Reemplaza TU_PROJECT_ID con el tuyo
         const app = initializeApp({ databaseURL: "https://chat-17eea-default-rtdb.firebaseio.com/" });
@@ -15,9 +19,21 @@
 
         // Función para enviar
         window.enviarMensaje = () => {
+            const alias = document.getElementById("nombreUsuario").value || "Agente Anónimo";
             const txt = document.getElementById("input").value;
-            push(ref(db, 'mensajes'), { texto: txt });
+            
+            // push() devuelve la referencia exacta del mensaje recién creado
+            const nuevoMensajeRef = push(ref(db, 'mensajes'), { 
+                usuario: alias, 
+                texto: txt 
+            });
+            
             document.getElementById("input").value = "";
+
+            // Destruir el mensaje a los 10 segundos (10000 milisegundos)
+            setTimeout(() => {
+                remove(nuevoMensajeRef);
+            }, 10000);
         };
 
         // Escuchar cambios
@@ -25,7 +41,11 @@
             const data = snapshot.val();
             const chat = document.getElementById("chat");
             if (data) {
-                chat.innerHTML = Object.values(data).map(m => `<div>${m.texto}</div>`).join('');
+                // Ahora muestra el usuario en negrita antes del texto
+                chat.innerHTML = Object.values(data).map(m => `<div><b>${m.usuario}:</b> ${m.texto}</div>`).join('');
+            } else {
+                // Limpia la pantalla si no quedan mensajes (todos se autodestruyeron)
+                chat.innerHTML = "";
             }
         });
     </script>
