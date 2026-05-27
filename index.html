@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <div id="chat" style="height: 300px; border: 1px solid #ccc; overflow-y: scroll;"></div>
+    <input type="text" id="input" placeholder="Escribe aquí...">
+    <button onclick="enviarMensaje()">Enviar</button>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js";
+        import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
+
+        // CONFIGURACIÓN: Reemplaza TU_PROJECT_ID con el tuyo
+        const app = initializeApp({ databaseURL: "https://chat-17eea-default-rtdb.firebaseio.com/" });
+        const db = getDatabase(app);
+
+        // Función para enviar
+        window.enviarMensaje = () => {
+            const txt = document.getElementById("input").value;
+            push(ref(db, 'mensajes'), { texto: txt });
+            document.getElementById("input").value = "";
+        };
+
+        // Escuchar cambios
+        onValue(ref(db, 'mensajes'), (snapshot) => {
+            const data = snapshot.val();
+            const chat = document.getElementById("chat");
+            if (data) {
+                chat.innerHTML = Object.values(data).map(m => `<div>${m.texto}</div>`).join('');
+            }
+        });
+    </script>
+</body>
+</html>
